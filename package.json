@@ -38,7 +38,7 @@
     "@babel/core": "^7.26.9",
     "@babel/eslint-parser": "^7.26.8",
     "@babel/preset-env": "^7.26.9",
-    "all-contributors-cli": "^6.26.1",
+    "all-contributors-cli": "^7.0.4",
     "chai": "^4.5.0",
     "chai-as-promised": "^7.1.2",
     "husky": "^8.0.3",
