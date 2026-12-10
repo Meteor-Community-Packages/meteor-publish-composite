@@ -1,3 +1,11 @@
+## v1.9.1
+
+* Serialise republish cycles so child observers are never orphaned, stop grandchild observer leaks, coalesce republishes and surface errors [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/193) [@milanzigmond](https://github.com/milanzigmond)
+* Send `changed` and `removed` only after the document has been `added` [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/194) [@martincarapia](https://github.com/martincarapia)
+* Export `publishComposite` and `enableDebugLogging` in TypeScript type definitions [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/207) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+* Run package tests on the server too
+* Update dev dependencies and lint CI to Node 22 [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+
 ## v1.9.0
 
 * Add `await` for `children()` option by [@arianjahiri](https://github.com/arianjahiri)
