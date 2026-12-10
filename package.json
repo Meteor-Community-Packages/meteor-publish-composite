@@ -35,13 +35,13 @@
     }
   },
   "devDependencies": {
-    "@babel/core": "^7.26.9",
-    "@babel/eslint-parser": "^7.26.8",
-    "@babel/preset-env": "^7.26.9",
-    "all-contributors-cli": "^6.26.1",
-    "chai": "^4.5.0",
-    "chai-as-promised": "^7.1.2",
-    "husky": "^8.0.3",
+    "@babel/core": "^7.29.17",
+    "@babel/eslint-parser": "^7.29.17",
+    "@babel/preset-env": "^7.29.17",
+    "all-contributors-cli": "^7.0.4",
+    "chai": "^6.3.0",
+    "chai-as-promised": "^8.0.2",
+    "husky": "^9.1.7",
     "standard": "^17.1.2"
   }
 }
