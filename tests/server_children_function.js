@@ -61,35 +61,86 @@ describe('publishComposite — children function', function () {
     publication.unpublish()
   })
 
-  it('keeps only the children of the latest document after rapid changes', async () => {
-    // Fake cursors: a real observer coalesces rapid updates into one event
-    const live = new Set()
-    const cursor = (name, onObserve = () => {}) => ({
+  describe('with fake cursors', function () {
+    // A real observer coalesces rapid updates into one event
+    let live, callbacks, messages
+    const cursor = (name, docs = []) => ({
       _getCollectionName: () => name,
-      async observe (callbacks) {
-        onObserve(callbacks)
+      async observe (observeCallbacks) {
+        if (name === 'posts') { callbacks = observeCallbacks }
+        for (const doc of docs) { observeCallbacks.added(doc) }
         const handle = { name, stop () { live.delete(handle) } }
         live.add(handle)
         return handle
       }
     })
-    let callbacks
-    const publication = new Publication(new Subscription({ added () {}, changed () {}, removed () {} }), {
-      find: () => cursor('posts', (observeCallbacks) => { callbacks = observeCallbacks }),
-      async children (post) {
-        const type = post.type
-        await sleep(10)
-        return [{ find: () => cursor(type) }]
-      }
+    const liveNames = () => [...live].map(handle => handle.name).sort()
+    const typeChildren = async (post) => {
+      const type = post.type
+      await sleep(10)
+      return [{ find: () => cursor(type) }]
+    }
+    const start = async (children) => {
+      const publication = new Publication(new Subscription({
+        added: (...args) => messages.push(['added', ...args]),
+        changed: (...args) => messages.push(['changed', ...args]),
+        removed: (...args) => messages.push(['removed', ...args])
+      }), { find: () => cursor('posts'), children })
+      await publication.publish()
+      callbacks.added({ _id: 'p1', type: 'a' })
+      await publication.awaitPromises()
+      messages.length = 0
+      return publication
+    }
+
+    beforeEach(() => {
+      live = new Set()
+      messages = []
     })
-    await publication.publish()
-    callbacks.added({ _id: 'p1', type: 'a' })
-    await publication.awaitPromises()
 
-    callbacks.changed({ _id: 'p1', type: 'b' }, { _id: 'p1', type: 'a' })
-    callbacks.changed({ _id: 'p1', type: 'c' }, { _id: 'p1', type: 'b' })
-    await sleep(100)
+    it('keeps only the children of the latest document after rapid changes', async () => {
+      await start(typeChildren)
+      callbacks.changed({ _id: 'p1', type: 'b' }, { _id: 'p1', type: 'a' })
+      callbacks.changed({ _id: 'p1', type: 'c' }, { _id: 'p1', type: 'b' })
+      await sleep(100)
 
-    assert.deepStrictEqual([...live].map(handle => handle.name).sort(), ['c', 'posts'])
+      assert.deepStrictEqual(liveNames(), ['c', 'posts'])
+    })
+
+    it('publishes a document removed and added again during a rebuild', async () => {
+      const publication = await start(typeChildren)
+      callbacks.changed({ _id: 'p1', type: 'b' }, { _id: 'p1', type: 'a' })
+      callbacks.removed({ _id: 'p1', type: 'b' })
+      callbacks.added({ _id: 'p1', type: 'c' })
+      await sleep(100)
+
+      assert.ok(publication.publishedDocs.has('p1'))
+      assert.deepStrictEqual(liveNames(), ['c', 'posts'])
+    })
+
+    it('stops the old children when unpublished during a rebuild', async () => {
+      const publication = await start(typeChildren)
+      callbacks.changed({ _id: 'p1', type: 'b' }, { _id: 'p1', type: 'a' })
+      publication.unpublish()
+      assert.deepStrictEqual(liveNames(), [])
+      await sleep(100)
+      assert.deepStrictEqual(liveNames(), [])
+    })
+
+    it('keeps a document both old and new children publish while its grandchildren load', async () => {
+      await start(() => [{
+        find: () => cursor('authors', [{ _id: 'u1' }]),
+        children: [{
+          async find () {
+            await sleep(10)
+            return cursor('avatars')
+          }
+        }]
+      }])
+      callbacks.changed({ _id: 'p1', type: 'b' }, { _id: 'p1', type: 'a' })
+      await sleep(100)
+
+      assert.deepStrictEqual(messages.filter(([type]) => type !== 'changed'), [])
+    })
   })
 })
