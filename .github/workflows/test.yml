@@ -1,0 +1,40 @@
+name: Package tests
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Meteor package tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The tests import chai from the package's devDependencies
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Meteor
+        run: |
+          curl -fsSL "https://install.meteor.com/?release=3.6.2" | sh
+          echo "$HOME/.meteor" >> "$GITHUB_PATH"
+      # The test app needs the browser driver and @babel/runtime. Puppeteer 23+
+      # is ESM-only and breaks Meteor's server bundle, so stay on 22.
+      - name: Prepare test app
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-app"
+          cd "$RUNNER_TEMP/test-app"
+          npm init -y > /dev/null
+          npm i puppeteer@22 @babel/runtime
+      - name: Run tests
+        env:
+          TEST_BROWSER_DRIVER: puppeteer
+        run: meteor test-packages ./ --once --driver-package meteortesting:mocha --test-app-path "$RUNNER_TEMP/test-app"
