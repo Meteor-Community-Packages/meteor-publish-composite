@@ -178,4 +178,27 @@ describe('publishComposite — republish and unpublish with fake cursors', funct
     // the requests arrive before the queued cycle starts, so they share it
     assert.strictEqual(finds, 1, `${finds} republish cycles ran`)
   })
+
+  it('releases the child publications of removed documents', async () => {
+    let callbacks
+    const cursor = (name, onObserve = () => {}) => ({
+      _getCollectionName: () => name,
+      async observe (observeCallbacks) {
+        onObserve(observeCallbacks)
+        return { stop () {} }
+      }
+    })
+    const publication = new Publication(nullSubscription(), {
+      find: () => cursor('posts', (observeCallbacks) => { callbacks = observeCallbacks }),
+      children: [{ find: () => cursor('comments') }]
+    })
+    await publication.publish()
+
+    for (let i = 0; i < 5; i += 1) callbacks.added({ _id: `p${i}` })
+    await publication.awaitPromises()
+    for (let i = 0; i < 5; i += 1) callbacks.removed({ _id: `p${i}` })
+    await tick()
+
+    assert.strictEqual(publication.childrenPublication.size, 0)
+  })
 })
