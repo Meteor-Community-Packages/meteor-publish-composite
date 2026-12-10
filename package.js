@@ -7,7 +7,7 @@ Package.describe({
 })
 
 Package.onUse((api) => {
-  api.versionsFrom(['1.8.3', '2.8.1', '3.0', '3.6'])
+  api.versionsFrom(['2.8.1', '3.0', '3.6'])
   api.use([
     'check',
     'ecmascript',
