@@ -1,6 +1,6 @@
 {
   "name": "publish-composite",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "repository": {
     "type": "git",
@@ -11,6 +11,7 @@
   },
   "homepage": "https://github.com/Meteor-Community-Packages/meteor-publish-composite#readme",
   "scripts": {
+    "prepare": "husky",
     "test": "npm run lint && npm run test:package",
     "test:package": "meteor test-packages ./ --driver-package meteortesting:mocha",
     "lint": "./node_modules/.bin/standard --fix",
@@ -28,11 +29,6 @@
       "/node_modules/",
       "package.js"
     ]
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "bash preCommit.sh && npm run all-contributors-generate"
-    }
   },
   "devDependencies": {
     "@babel/core": "^7.29.17",

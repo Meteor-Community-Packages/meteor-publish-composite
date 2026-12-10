@@ -1,0 +1,6 @@
+# Staged JavaScript files must pass standard code style
+git diff --name-only --cached --relative --diff-filter=d -z -- '*.js' '*.jsx' | xargs -0 -r standard || {
+  echo 'JavaScript Standard Style errors were detected. Aborting commit.'
+  exit 1
+}
+npm run all-contributors-generate
