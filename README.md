@@ -280,9 +280,16 @@ You will not be able to access `this.userId` inside your `find` functions if you
 
 ## Testing
 
-Run the following:
+Run the following and open the printed URL in a browser to see the client tests:
 ```shell
-meteor test-packages reywood:publish-composite --driver-package meteortesting:mocha
+meteor test-packages ./ --driver-package meteortesting:mocha
+```
+
+To run server and client tests headless, as CI does (see `.github/workflows/test.yml`), install `puppeteer@22` and
+`@babel/runtime` into a directory and use it as the test app:
+```shell
+mkdir -p ../test-app && (cd ../test-app && npm init -y && npm i puppeteer@22 @babel/runtime)
+TEST_BROWSER_DRIVER=puppeteer meteor test-packages ./ --once --driver-package meteortesting:mocha --test-app-path ../test-app
 ```
 The tests are executing a combination of methods and subscriptions. The quickest option was to add a pause after each
 operation (see usage of `sleep()` in `./tests/server.js`), to allow for the publications to send down all the
