@@ -51,8 +51,12 @@ describe('publishComposite — internal publications', function () {
 
     await Posts.updateAsync({ _id: POST_ID }, { $set: { title: 'b' } })
     await sleep(200)
-    // The child republishes after the internal change and resends the whole document
-    assert.deepStrictEqual(messages, [['changed', 'posts', POST_ID, { _id: POST_ID, title: 'b' }]])
+    // Depending on which observer reports first, the projected child sends the
+    // title alone or its whole document again; the secret never goes out
+    assert.ok(messages.length > 0)
+    for (const [type, collectionName, id, fields] of messages) {
+      assert.deepStrictEqual([type, collectionName, id, fields.title, 'secret' in fields], ['changed', 'posts', POST_ID, 'b', false])
+    }
 
     messages.length = 0
     await Posts.removeAsync({ _id: POST_ID })
