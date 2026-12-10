@@ -1,9 +1,11 @@
-/* global MongoInternals */
+/* global MongoInternals, describe, it, before, after, beforeEach, afterEach */
 import { Meteor } from 'meteor/meteor'
 import { DDP } from 'meteor/ddp-client'
 import assert from 'assert'
 import { publishComposite } from 'meteor/reywood:publish-composite'
 import { Posts, Comments } from './common'
+import Publication from '../lib/publication'
+import Subscription from '../lib/subscription'
 
 // Regression tests for orphaned child observers.
 //
@@ -120,5 +122,60 @@ describe('publishComposite — child observers are never orphaned', function () 
     await sleep(CHILD_FIND_DELAY_MS * 3 + SETTLE_MS)
 
     assert.strictEqual(live.size, 0, `${live.size} observer(s) left running`)
+  })
+})
+
+// Deterministic variants driven by fake cursors: no Mongo, no timing.
+describe('publishComposite — republish and unpublish with fake cursors', function () {
+  const tick = () => new Promise(resolve => setImmediate(resolve))
+  const nullSubscription = () => new Subscription({ added () {}, changed () {}, removed () {} })
+
+  it('starts no grandchild observer when unpublished while observe() delivers initial adds', async () => {
+    const live = new Set()
+    let openGate
+    const gate = new Promise(resolve => { openGate = resolve })
+    const cursor = (name, beforeResolve) => ({
+      _getCollectionName: () => name,
+      async observe (callbacks) {
+        if (beforeResolve) await beforeResolve(callbacks)
+        const handle = { stop () { live.delete(handle) } }
+        live.add(handle)
+        return handle
+      }
+    })
+    const publication = new Publication(nullSubscription(), {
+      find: () => cursor('comments', async (callbacks) => {
+        await gate
+        callbacks.added({ _id: 'c1' })
+      }),
+      children: [{ find: () => cursor('authors') }]
+    })
+
+    const publishing = publication.publish()
+    await tick()
+    publication.unpublish()
+    openGate()
+    await publishing
+    await publication.awaitPromises()
+
+    assert.strictEqual(live.size, 0, `${live.size} observer(s) left running`)
+  })
+
+  it('runs one republish for a burst of requests', async () => {
+    let finds = 0
+    const publication = new Publication(nullSubscription(), {
+      find: async () => {
+        finds += 1
+        await tick()
+        return { _getCollectionName: () => 'comments', async observe () { return { stop () {} } } }
+      }
+    })
+    await publication.publish()
+    finds = 0
+
+    for (let i = 0; i < 5; i += 1) publication._republish()
+    await publication.republishChain
+    // the requests arrive before the queued cycle starts, so they share it
+    assert.strictEqual(finds, 1, `${finds} republish cycles ran`)
   })
 })
