@@ -280,8 +280,10 @@ You will not be able to access `this.userId` inside your `find` functions if you
 
 ## Testing
 
-Run the following and open the printed URL in a browser to see the client tests:
+Install the dev dependencies (the tests use chai), then run the following and open the printed URL in a browser to see
+the client tests:
 ```shell
+npm install
 meteor test-packages ./ --driver-package meteortesting:mocha
 ```
 
