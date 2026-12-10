@@ -55,6 +55,10 @@ Arguments
 
         A string specifying an alternate collection name to publish documents to (see [this blog post][blog-collection-name] for more details)
 
+    * **`internal`** -- *boolean (optional)*
+
+        When `true`, the documents this `find` returns are not sent to the client. They are still passed to `children`, so they can be used to find other documents. See [Example 4](#example-4-internal-documents).
+
     Example:
 
     ```javascript
@@ -263,6 +267,46 @@ publishComposite('postsByUser', async function(userId) {
         children: [
             // This section will be similar to that of the previous example.
             // Note from above, children can be a function (optionally async) in order to dynamically build the children array
+        ]
+    }
+});
+```
+
+### Example 4: Internal documents
+
+Documents of an `internal` level are used to find their children but never published. Use this to look up documents through data the client must not see, or to publish only some fields of a document while its children query by the others.
+
+```javascript
+// Server
+import { publishComposite } from 'meteor/reywood:publish-composite';
+
+publishComposite('teamOfPost', function(postId) {
+    return {
+        find() {
+            return Posts.find({ _id: postId });
+        },
+        children: [
+            {
+                // The author's user document holds private fields, so it is
+                // only used to find the team and is not published itself
+                internal: true,
+                find(post) {
+                    return Meteor.users.find({ _id: post.authorId }, { fields: { teamId: 1 } });
+                },
+                children: [
+                    {
+                        find(user, post) {
+                            return Teams.find({ _id: user.teamId });
+                        }
+                    },
+                    {
+                        // Publish only the public fields of the same user
+                        find(user, post) {
+                            return Meteor.users.find({ _id: user._id }, { fields: { username: 1 } });
+                        }
+                    }
+                ]
+            }
         ]
     }
 });
