@@ -51,4 +51,5 @@ Package.onTest((api) => {
   api.addFiles('tests/server.js', 'server')
   api.addFiles('tests/server_event_order.js', 'server')
   api.addFiles('tests/server_observers.js', 'server')
+  api.addFiles('tests/server_async_transform.js', 'server')
 })
