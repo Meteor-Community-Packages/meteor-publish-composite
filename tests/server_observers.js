@@ -179,7 +179,7 @@ describe('publishComposite — republish and unpublish with fake cursors', funct
     assert.strictEqual(finds, 1, `${finds} republish cycles ran`)
   })
 
-  it('releases the child publications of removed documents', async () => {
+  it('releases everything kept for removed documents', async () => {
     let callbacks
     const cursor = (name, onObserve = () => {}) => ({
       _getCollectionName: () => name,
@@ -188,7 +188,8 @@ describe('publishComposite — republish and unpublish with fake cursors', funct
         return { stop () {} }
       }
     })
-    const publication = new Publication(nullSubscription(), {
+    const subscription = nullSubscription()
+    const publication = new Publication(subscription, {
       find: () => cursor('posts', (observeCallbacks) => { callbacks = observeCallbacks }),
       children: [{ find: () => cursor('comments') }]
     })
@@ -196,9 +197,13 @@ describe('publishComposite — republish and unpublish with fake cursors', funct
 
     for (let i = 0; i < 5; i += 1) callbacks.added({ _id: `p${i}` })
     await publication.awaitPromises()
-    for (let i = 0; i < 5; i += 1) callbacks.removed({ _id: `p${i}` })
+    for (let i = 5; i < 10; i += 1) callbacks.added({ _id: `p${i}` })
+    await tick()
+    for (let i = 0; i < 10; i += 1) callbacks.removed({ _id: `p${i}` })
     await tick()
 
     assert.strictEqual(publication.childrenPublication.size, 0)
+    assert.strictEqual(publication.promises.length, 0)
+    assert.deepStrictEqual(subscription.refCounter.heap, {})
   })
 })
