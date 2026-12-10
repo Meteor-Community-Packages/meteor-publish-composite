@@ -38,7 +38,7 @@ Package.onTest((api) => {
     'mongo'
   ], ['client', 'server'])
   api.use([
-    'meteortesting:mocha@3.2.0'
+    'meteortesting:mocha@3.4.0'
   ], ['client', 'server'])
   api.use([
     'reywood:publish-composite',
