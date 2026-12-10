@@ -1,5 +1,6 @@
 /* global describe, it, beforeEach */
 import assert from 'assert'
+import { Meteor } from 'meteor/meteor'
 
 import { Comments, Posts } from './common'
 import Publication from '../lib/publication'
@@ -60,5 +61,67 @@ describe('publishComposite — async transform', function () {
     ])
 
     publication.unpublish()
+  })
+
+  describe('with fake cursors', function () {
+    let callbacks, messages, publication
+    const resolveLater = (doc, ms = 20) => new Promise(resolve => setTimeout(() => resolve(doc), ms))
+    const cursor = (docs = []) => ({
+      _getCollectionName: () => 'posts',
+      async observe (observeCallbacks) {
+        callbacks = observeCallbacks
+        for (const doc of docs) { observeCallbacks.added(doc) }
+        return { stop () {} }
+      }
+    })
+    const start = async (firstDocs) => {
+      let docs = firstDocs
+      publication = new Publication(new Subscription({
+        added: (...args) => messages.push(['added', ...args]),
+        changed: (...args) => messages.push(['changed', ...args]),
+        removed: (...args) => messages.push(['removed', ...args])
+      }), { find: () => cursor(docs) })
+      await publication.publish()
+      return (newDocs) => { docs = newDocs; return publication._republish() }
+    }
+
+    beforeEach(() => { messages = [] })
+
+    it('drops transforms still pending when the cursor is replaced', async () => {
+      const republish = await start([])
+      callbacks.added(resolveLater({ _id: 'x' }))
+      await republish([])
+      await sleep(50)
+
+      assert.deepStrictEqual(messages, [])
+      assert.ok(!publication.publishedDocs.has('x'))
+    })
+
+    it('keeps documents the replacement cursor transforms slowly', async () => {
+      const republish = await start([{ _id: 'x' }])
+      await republish([resolveLater({ _id: 'x' })])
+      await sleep(50)
+
+      assert.deepStrictEqual(messages.map(([type]) => type), ['added'])
+    })
+
+    it('handles a failed transform that settles before an earlier one', async () => {
+      const unhandled = []
+      const onUnhandled = error => unhandled.push(error)
+      const debug = Meteor._debug
+      Meteor._debug = () => {}
+      process.on('unhandledRejection', onUnhandled)
+      try {
+        await start([])
+        callbacks.added(resolveLater({ _id: 'x' }))
+        callbacks.added(Promise.reject(new Error('transform failed')))
+        await sleep(50)
+      } finally {
+        process.off('unhandledRejection', onUnhandled)
+        Meteor._debug = debug
+      }
+
+      assert.deepStrictEqual(unhandled, [])
+    })
   })
 })
