@@ -55,4 +55,5 @@ Package.onTest((api) => {
   api.addFiles('tests/server_lifecycle.js', 'server')
   api.addFiles('tests/server_observers.js', 'server')
   api.addFiles('tests/server_retention.js', 'server')
+  api.addFiles('tests/server_internal.js', 'server')
 })

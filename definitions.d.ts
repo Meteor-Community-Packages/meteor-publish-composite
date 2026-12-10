@@ -14,6 +14,8 @@ export type PublishCompositeOptions = {
   find: (this: Meteor.Subscription, ...parentDocuments: any[]) => MaybePromise<CursorResult>
   children?: PublishCompositeOptions[] | ((...parentDocuments: any[]) => MaybePromise<PublishCompositeOptions[]>)
   collectionName?: string
+  /** Use the documents only to find their children; do not send them to the client */
+  internal?: boolean
 }
 
 /**
