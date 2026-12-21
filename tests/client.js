@@ -1,7 +1,8 @@
 /* global describe, it */
 import { Meteor } from 'meteor/meteor'
 import { Mongo } from 'meteor/mongo'
-import { expect } from 'chai'
+import { Tracker } from 'meteor/tracker'
+import { AssertionError, expect } from 'chai'
 import { Authors, Comments, Groups, Posts } from './common'
 
 const Articles = new Mongo.Collection('articles')
@@ -12,7 +13,8 @@ describe('publishComposite', () => {
    * Define test helper
    */
   const testPublication = (testName, options) => {
-    it(testName, (onComplete) => {
+    it(testName, function (onComplete) {
+      this.timeout(10000)
       let subscription
       const onSubscriptionReady = function onSubscriptionReady () {
         Meteor.call('log', 'Sub ready, starting test', () => {
@@ -41,9 +43,38 @@ describe('publishComposite', () => {
     try {
       expectAction()
     } catch (error) {
-      onComplete(error)
+      if (onComplete) onComplete(error)
       throw error
     }
+  }
+
+  // A method can finish before its publication updates reach Minimongo.
+  // Retry only the reactive assertions, never the mutation itself.
+  const checkUpdate = (onComplete, assertUpdate, next = onComplete) => (error) => {
+    if (error) return onComplete(error)
+
+    let lastError
+    const timeout = Meteor.setTimeout(() => {
+      computation.stop()
+      onComplete(lastError)
+    }, 2000)
+
+    const computation = Tracker.autorun((run) => {
+      try {
+        assertUpdate()
+      } catch (error) {
+        if (!(error instanceof AssertionError)) {
+          run.stop()
+          Meteor.clearTimeout(timeout)
+          return onComplete(error)
+        }
+        lastError = error
+        return
+      }
+      run.stop()
+      Meteor.clearTimeout(timeout)
+      next()
+    })
   }
 
   const expectCursorCountToEqual = (cursor, value, onComplete) => {
@@ -95,13 +126,10 @@ describe('publishComposite', () => {
     testHandler: (onComplete) => {
       validateAuthorsGroups('Editors', 1, onComplete)
 
-      Meteor.call('addAuthorToGroup', 'stephen', 'Editors', (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        validateAuthorsGroups('Writers', 4, onComplete)
-        validateAuthorsGroups('Editors', 2, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('addAuthorToGroup', 'stephen', 'Editors', checkUpdate(onComplete, () => {
+        validateAuthorsGroups('Writers', 4)
+        validateAuthorsGroups('Editors', 2)
+      }))
     }
   })
 
@@ -111,12 +139,9 @@ describe('publishComposite', () => {
     testHandler: (onComplete) => {
       validateAuthorsGroups('Writers', 4, onComplete)
 
-      Meteor.call('removeAuthorFromGroup', 'richard', 'Writers', (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        validateAuthorsGroups('Writers', 3, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('removeAuthorFromGroup', 'richard', 'Writers', checkUpdate(onComplete, () => {
+        validateAuthorsGroups('Writers', 3)
+      }))
     }
   })
 
@@ -126,22 +151,15 @@ describe('publishComposite', () => {
     testHandler: (onComplete) => {
       validateAuthorsGroups('Editors', 1, onComplete)
 
-      Meteor.call('addAuthorToGroup', 'stephen', 'Editors', (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        validateAuthorsGroups('Editors', 2, onComplete)
+      const expectEditors = (count, next) => checkUpdate(onComplete, () => {
+        validateAuthorsGroups('Editors', count)
+      }, next)
 
-        Meteor.call('removeAuthorFromGroup', 'stephen', 'Editors', (error) => {
-          expectValueToBeUndefined(error, onComplete)
-          validateAuthorsGroups('Editors', 1, onComplete)
-
-          Meteor.call('removeAuthorFromGroup', 'john', 'Editors', (error) => {
-            expectValueToBeUndefined(error, onComplete)
-            validateAuthorsGroups('Editors', 0, onComplete)
-
-            onComplete()
-          })
-        })
-      })
+      Meteor.call('addAuthorToGroup', 'stephen', 'Editors', expectEditors(2, () => {
+        Meteor.call('removeAuthorFromGroup', 'stephen', 'Editors', expectEditors(1, () => {
+          Meteor.call('removeAuthorFromGroup', 'john', 'Editors', expectEditors(0))
+        }))
+      }))
     }
   })
 
@@ -248,12 +266,10 @@ describe('publishComposite', () => {
       const mariesSecondPost = Posts.findOne({ title: 'Marie\'s second post' })
       const richardsComment = Comments.findOne({ postId: mariesSecondPost._id, author: 'richard' })
 
-      Meteor.call('removeComment', richardsComment._id, (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        expectCursorCountToEqual(Authors.find({ username: 'richard' }), 0, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('removeComment', richardsComment._id, checkUpdate(onComplete, () => {
+        expectCursorCountToEqual(Comments.find(richardsComment._id), 0)
+        expectCursorCountToEqual(Authors.find({ username: 'richard' }), 0)
+      }))
     }
   })
 
@@ -267,12 +283,10 @@ describe('publishComposite', () => {
       const mariesSecondPost = Posts.findOne({ title: 'Marie\'s second post' })
       const mariesComment = Comments.findOne({ postId: mariesSecondPost._id, author: 'marie' })
 
-      Meteor.call('removeComment', mariesComment._id, (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        expectCursorCountToEqual(Authors.find({ username: 'marie' }), 1, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('removeComment', mariesComment._id, checkUpdate(onComplete, () => {
+        expectCursorCountToEqual(Comments.find(mariesComment._id), 0)
+        expectCursorCountToEqual(Authors.find({ username: 'marie' }), 1)
+      }))
     }
   })
 
@@ -285,13 +299,10 @@ describe('publishComposite', () => {
       expectValueToBeDefined(post, onComplete)
       expectCursorCountToEqual(Authors.find({ username: 'stephen' }), 1, onComplete)
 
-      Meteor.call('updatePostAuthor', post._id, 'marie', (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        expectCursorCountToEqual(Posts.find(), 0, onComplete)
-        expectCursorCountToEqual(Authors.find(), 0, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('updatePostAuthor', post._id, 'marie', checkUpdate(onComplete, () => {
+        expectCursorCountToEqual(Posts.find(), 0)
+        expectCursorCountToEqual(Authors.find(), 0)
+      }))
     }
   })
 
@@ -306,13 +317,10 @@ describe('publishComposite', () => {
       const albertsPost = Posts.findOne({ title: 'Post with one comment' })
       const comment = Comments.findOne({ postId: albertsPost._id, author: 'richard' })
 
-      Meteor.call('updateCommentAuthor', comment._id, 'john', (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        expectCursorCountToEqual(Authors.find({ username: 'richard' }), 0, onComplete)
-        expectCursorCountToEqual(Authors.find({ username: 'john' }), 1, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('updateCommentAuthor', comment._id, 'john', checkUpdate(onComplete, () => {
+        expectCursorCountToEqual(Authors.find({ username: 'richard' }), 0)
+        expectCursorCountToEqual(Authors.find({ username: 'john' }), 1)
+      }))
     }
   })
 
@@ -327,14 +335,11 @@ describe('publishComposite', () => {
       expectCursorCountToEqual(Comments.find({ postId: mariesFirstPost._id, author: 'albert' }), 1, onComplete)
       expectCursorCountToEqual(Authors.find({ username: 'albert' }), 1, onComplete)
 
-      Meteor.call('removePost', mariesFirstPost._id, (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        expectCursorCountToEqual(Posts.find({ title: 'Marie\'s first post' }), 0, onComplete)
-        expectCursorCountToEqual(Comments.find({ postId: mariesFirstPost._id, author: 'albert' }), 0, onComplete)
-        expectCursorCountToEqual(Authors.find({ username: 'albert' }), 0, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('removePost', mariesFirstPost._id, checkUpdate(onComplete, () => {
+        expectCursorCountToEqual(Posts.find({ title: 'Marie\'s first post' }), 0)
+        expectCursorCountToEqual(Comments.find({ postId: mariesFirstPost._id, author: 'albert' }), 0)
+        expectCursorCountToEqual(Authors.find({ username: 'albert' }), 0)
+      }))
     }
   })
 
@@ -357,13 +362,10 @@ describe('publishComposite', () => {
       expectValueToBeDefined(mariesFirstPost, onComplete)
       expectCursorCountToEqual(Comments.find({ postId: mariesFirstPost._id }), 0, onComplete)
 
-      Meteor.call('updatePostAuthor', mariesFirstPost._id, 'albert', (error) => {
-        expectValueToBeUndefined(error, onComplete)
+      Meteor.call('updatePostAuthor', mariesFirstPost._id, 'albert', checkUpdate(onComplete, () => {
         const newComments = Comments.find({ postId: mariesFirstPost._id }).fetch()
-        tryExpect(() => expect(newComments.length).to.be.greaterThan(0), onComplete)
-
-        onComplete()
-      })
+        expect(newComments.length).to.be.greaterThan(0)
+      }))
     }
   })
 
@@ -376,12 +378,9 @@ describe('publishComposite', () => {
       const oldComments = Comments.find({ postId: albertsPost._id }).fetch()
       tryExpect(() => expect(oldComments.length).to.be.greaterThan(0), onComplete)
 
-      Meteor.call('updatePostAuthor', albertsPost._id, 'marie', (error) => {
-        expectValueToBeUndefined(error, onComplete)
-        expectCursorCountToEqual(Comments.find({ postId: albertsPost._id }), 0, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('updatePostAuthor', albertsPost._id, 'marie', checkUpdate(onComplete, () => {
+        expectCursorCountToEqual(Comments.find({ postId: albertsPost._id }), 0)
+      }))
     }
   })
 
@@ -394,14 +393,11 @@ describe('publishComposite', () => {
       const oldComment = Comments.findOne({ postId: albertsPost._id })
       expectValueToBeDefined(oldComment.text, onComplete)
 
-      Meteor.call('unsetCommentText', oldComment._id, (error) => {
-        expectValueToBeUndefined(error, onComplete)
-
-        const newComment = Comments.findOne({ postId: albertsPost._id })
-        expectValueToBeUndefined(newComment.text, onComplete)
-
-        onComplete()
-      })
+      Meteor.call('unsetCommentText', oldComment._id, checkUpdate(onComplete, () => {
+        const newComment = Comments.findOne(oldComment._id)
+        expectValueToBeDefined(newComment)
+        expectValueToBeUndefined(newComment.text)
+      }))
     }
   })
 

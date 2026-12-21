@@ -186,22 +186,12 @@ publishComposite('twoFixedAuthors', [
 
 publishComposite('returnNothing', () => undefined)
 
-// TODO: when the method returns on the client, in some cases
-//  the subscription still has old data in it, which makes some
-//  tests fail. The problem is that they are nonetheless still
-//  flaky. We must replace sleep with something more reliable and
-//  predictable in the frontend, using Tracker or observeChanges
-const sleep = async function (ms = 100) {
-  return new Promise(resolve => setTimeout(resolve, ms))
-}
-
 /**
  * Utility methods
  */
 Meteor.methods({
   async initTestData () {
     await removeAllData()
-    await sleep()
     await initGroups()
     await initUsers()
     await initPosts()
@@ -307,44 +297,37 @@ Meteor.methods({
   async removePost (postId) {
     console.log('calling removePost')
     await Posts.removeAsync(postId)
-    await sleep()
   },
 
   async removeComment (commentId) {
     console.log('calling removeComment')
     await Comments.removeAsync(commentId)
-    await sleep()
   },
 
   async addAuthorToGroup (username, groupId) {
     console.log(`calling addAuthorToGroup, username: ${username}, groupId: ${groupId}`)
     await Authors.updateAsync({ username }, { $push: { groupIds: groupId } })
     await Groups.updateAsync({ _id: groupId }, { $push: { authors: username } })
-    await sleep()
   },
 
   async removeAuthorFromGroup (username, groupId) {
     console.log(`calling addAuthorToGroup, username: ${username}, groupId: ${groupId}`)
     await Authors.updateAsync({ username }, { $pull: { groupIds: groupId } })
     await Groups.updateAsync({ _id: groupId }, { $pull: { authors: username } })
-    await sleep()
   },
 
   async updatePostAuthor (postId, newAuthor) {
     console.log(`calling updatePostAuthor, postId: ${postId}, newAuthor: ${newAuthor}`)
     await Posts.updateAsync({ _id: postId }, { $set: { author: newAuthor } })
-    await sleep()
   },
 
   async updateCommentAuthor (commentId, newAuthor) {
     console.log(`calling updateCommentAuthor, commentId: ${commentId}, newAuthor: ${newAuthor}`)
     await Comments.updateAsync({ _id: commentId }, { $set: { author: newAuthor } })
-    await sleep()
   },
 
   async unsetCommentText (commentId) {
     console.log(`calling unsetCommentText, commentId: ${commentId}`)
     await Comments.updateAsync({ _id: commentId }, { $unset: { text: '' } })
-    await sleep()
   }
 })

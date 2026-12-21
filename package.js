@@ -46,6 +46,7 @@ Package.onTest((api) => {
     'ddp-client'
   ], 'server')
 
+  api.use('tracker', 'client')
   api.addFiles('tests/common.js', ['client', 'server'])
   api.addFiles('tests/client.js', 'client')
   api.addFiles('tests/server.js', 'server')
