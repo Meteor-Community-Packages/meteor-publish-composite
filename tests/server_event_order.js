@@ -1,4 +1,5 @@
 /* global describe, it */
+import { Meteor } from 'meteor/meteor'
 import assert from 'assert'
 
 import Publication from '../lib/publication'
@@ -106,5 +107,28 @@ describe('publishComposite — events while a document is being added', function
       ['added', 'messages', 'm3', { _id: 'm3', text: 'a' }],
       ['changed', 'messages', 'm3', { text: 'b' }]
     ])
+  })
+})
+
+describe('publishComposite — errors after the subscription is ready', function () {
+  it('logs an error publishing the children of a later document', async () => {
+    const { callbacks, gate, publication } = await publishWithGatedChild()
+    gate.open()
+    await publication.awaitPromises()
+
+    const logged = []
+    const originalDebug = Meteor._debug
+    Meteor._debug = (...args) => logged.push(args)
+    try {
+      publication.childrenOptions = () => { throw new Error('children failed') }
+      callbacks.added({ _id: 'm4', text: 'x' })
+      await tick()
+      await tick()
+    } finally {
+      Meteor._debug = originalDebug
+    }
+
+    assert.strictEqual(logged.length, 1)
+    assert.strictEqual(logged[0][1].message, 'children failed')
   })
 })
