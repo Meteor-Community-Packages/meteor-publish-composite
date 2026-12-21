@@ -18,6 +18,8 @@ This project differs from many other parent/child relationship mappers in its fl
 
 ## Installation
 
+Version 2 requires Meteor 3.6 or later. For TypeScript, [configure native declarations](https://docs.meteor.com/cli/using-core-types) and run `meteor types` in your app after installing or updating the package.
+
 ```sh
 $ meteor add reywood:publish-composite
 ```

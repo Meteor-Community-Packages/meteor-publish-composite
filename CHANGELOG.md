@@ -1,3 +1,7 @@
+## v2.0.0
+
+- **Breaking** This release requires Meteor 3.6 or later. Run `meteor types` in your app to use the bundled TypeScript declarations. The package no longer depends on `zodern:types`.
+
 ## v1.10.0
 
 * Add the `internal` option, which keeps the documents of a level off the client while still publishing their children [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/220) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
