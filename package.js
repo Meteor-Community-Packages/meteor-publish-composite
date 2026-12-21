@@ -2,12 +2,12 @@
 Package.describe({
   name: 'reywood:publish-composite',
   summary: 'Publish a set of related documents from multiple collections with a reactive join.',
-  version: '1.9.1',
+  version: '2.0.0',
   git: 'https://github.com/Meteor-Community-Packages/meteor-publish-composite'
 })
 
 Package.onUse((api) => {
-  api.versionsFrom(['2.8.1', '3.0', '3.6'])
+  api.versionsFrom('3.6')
   api.use([
     'check',
     'ecmascript',
@@ -15,7 +15,7 @@ Package.onUse((api) => {
     'logging',
     'ddp'
   ], ['server'])
-  api.use('zodern:types@1.0.13')
+  api.types('definitions.d.ts')
   api.mainModule('lib/publish_composite.js', 'server')
   api.addFiles([
     'lib/doc_ref_counter.js',

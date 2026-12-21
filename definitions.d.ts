@@ -4,14 +4,14 @@
 // Definitions: https://github.com/DefinitelyTyped/DefinitelyTyped
 // Minimum TypeScript Version: 4.1
 
-import { Meteor } from 'meteor/meteor'
+import { Subscription } from 'meteor/meteor'
 import { Mongo } from 'meteor/mongo'
 
 type MaybePromise<T> = T | Promise<T>
 type CursorResult = Mongo.Cursor<any> | void | null | false
 
 export type PublishCompositeOptions = {
-  find: (this: Meteor.Subscription, ...parentDocuments: any[]) => MaybePromise<CursorResult>
+  find: (this: Subscription, ...parentDocuments: any[]) => MaybePromise<CursorResult>
   children?: PublishCompositeOptions[] | ((...parentDocuments: any[]) => MaybePromise<PublishCompositeOptions[]>)
   collectionName?: string
 }
@@ -24,7 +24,7 @@ export function publishComposite (
   options:
   | PublishCompositeOptions
   | PublishCompositeOptions[]
-  | ((this: Meteor.Subscription, ...args: any[]) => MaybePromise<PublishCompositeOptions | PublishCompositeOptions[] | void | null | false>)
+  | ((this: Subscription, ...args: any[]) => MaybePromise<PublishCompositeOptions | PublishCompositeOptions[] | void | null | false>)
 ): void
 
 export function enableDebugLogging (): void
