@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       # The tests import chai from the package's devDependencies
@@ -24,16 +24,15 @@ jobs:
         run: npm ci
       - name: Install Meteor
         run: |
-          curl -fsSL "https://install.meteor.com/?release=3.6.2" | sh
+          curl -fsSL "https://install.meteor.com/?release=3.6.4" | sh
           echo "$HOME/.meteor" >> "$GITHUB_PATH"
-      # The test app needs the browser driver and @babel/runtime. Puppeteer 23+
-      # is ESM-only and breaks Meteor's server bundle, so stay on 22.
+      # Meteor loads the browser driver and Babel helpers from the test app.
       - name: Prepare test app
         run: |
           mkdir -p "$RUNNER_TEMP/test-app"
           cd "$RUNNER_TEMP/test-app"
           npm init -y > /dev/null
-          npm i puppeteer@22 @babel/runtime
+          npm i puppeteer@24 @babel/runtime
       - name: Run tests
         env:
           TEST_BROWSER_DRIVER: puppeteer

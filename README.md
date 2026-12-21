@@ -280,19 +280,26 @@ You will not be able to access `this.userId` inside your `find` functions if you
 
 ## Testing
 
-Install the dev dependencies (the tests use chai), then run the following and open the printed URL in a browser to see
-the client tests:
+Run these commands from the package directory. The tests import Chai from the package's dev dependencies.
+
+To run the client tests interactively, open the URL Meteor prints in your browser.
+
 ```shell
-npm install
+npm ci
 meteor test-packages ./ --driver-package meteortesting:mocha
 ```
 
-To run server and client tests headless, as CI does (see `.github/workflows/test.yml`), install `puppeteer@22` and
-`@babel/runtime` into a directory and use it as the test app:
+To run both suites headlessly as in [GitHub Actions](.github/workflows/test.yml), use a temporary Meteor test app.
+The command prints server and client results in the terminal and exits with a nonzero status if either suite fails.
+
 ```shell
-mkdir -p ../test-app && (cd ../test-app && npm init -y && npm i puppeteer@22 @babel/runtime)
-TEST_BROWSER_DRIVER=puppeteer meteor test-packages ./ --once --driver-package meteortesting:mocha --test-app-path ../test-app
+npm ci
+test_app=$(mktemp -d)
+(cd "$test_app" && npm init -y && npm i puppeteer@24 @babel/runtime)
+TEST_BROWSER_DRIVER=puppeteer meteor --release 3.6.4 test-packages ./ --once \
+  --driver-package meteortesting:mocha --test-app-path "$test_app"
 ```
+
 The tests are executing a combination of methods and subscriptions. The quickest option was to add a pause after each
 operation (see usage of `sleep()` in `./tests/server.js`), to allow for the publications to send down all the
 documents. However, this is flaky, so you may want to refresh the browser if you notice tests failing for no 
