@@ -1,3 +1,7 @@
+## v2.0.0
+
+- **Breaking** This release requires Meteor 3.6 or later. Run `meteor types` in your app to use the bundled TypeScript declarations. The package no longer depends on `zodern:types`.
+
 ## v1.9.1
 
 * Serialise republish cycles so child observers are never orphaned, stop grandchild observer leaks, coalesce republishes and surface errors [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/193) [@milanzigmond](https://github.com/milanzigmond)
