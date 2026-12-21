@@ -295,15 +295,14 @@ The command prints server and client results in the terminal and exits with a no
 ```shell
 npm ci
 test_app=$(mktemp -d)
-(cd "$test_app" && npm init -y && npm i puppeteer@24 @babel/runtime)
+(cd "$test_app" && npm init -y && npm i puppeteer@24.43.1 @babel/runtime@8.1.8)
 TEST_BROWSER_DRIVER=puppeteer meteor --release 3.6.4 test-packages ./ --once \
   --driver-package meteortesting:mocha --test-app-path "$test_app"
 ```
 
-The tests are executing a combination of methods and subscriptions. The quickest option was to add a pause after each
-operation (see usage of `sleep()` in `./tests/server.js`), to allow for the publications to send down all the
-documents. However, this is flaky, so you may want to refresh the browser if you notice tests failing for no 
-apparent reason.
+After the run, you can delete the temporary directory stored in `$test_app`.
+The mutation tests wait up to two seconds for the expected changes to reach Minimongo.
+If a change never arrives, the console shows the last failed assertion.
 
 ## Reporting issues/bugs
 
