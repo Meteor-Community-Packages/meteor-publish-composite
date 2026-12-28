@@ -18,6 +18,8 @@ This project differs from many other parent/child relationship mappers in its fl
 
 ## Installation
 
+Version 2 requires Meteor 3.6 or later. For TypeScript, [configure native declarations](https://docs.meteor.com/cli/using-core-types) and run `meteor types` in your app after installing or updating the package.
+
 ```sh
 $ meteor add reywood:publish-composite
 ```
@@ -25,7 +27,11 @@ $ meteor add reywood:publish-composite
 
 ## Usage
 
-This package exports a function on the server:
+This package exports a function on the server. Import it from the package; since version 2 it is no longer available as `Meteor.publishComposite` or as a global.
+
+```javascript
+import { publishComposite } from 'meteor/reywood:publish-composite';
+```
 
 #### publishComposite(name, options)
 
@@ -45,11 +51,18 @@ Arguments
 
         A function that returns a MongoDB cursor (e.g., `return Meteor.users.find({ active: true });`)
 
+        At the top level it is called without arguments. In `children` it is called with the parent documents, starting with the nearest parent and working up to the top level: `find(parent, grandparent, ...)`. When one of those documents changes, it is called again with the same arguments, the changed document being the new version.
+
+        The arguments of `Meteor.subscribe` are not passed to `find`. To use them, pass a function as `options`, as in [Example 2](#example-2-a-publication-that-does-take-arguments).
+
     * **`children`** -- *array (optional)* or *function (supports async)*
 
         - An array containing any number of object literals with this same structure
-        - A function with top level documents as arguments. It helps dynamically build
-        the array based on conditions ( like documents fields values)
+        - A function that returns such an array, which helps to build it dynamically
+        based on conditions (like the values of document fields). It is called with
+        the same arguments as the `find` functions of the children it returns: the
+        document they belong to, followed by that document's parents, nearest first.
+        It is called again when that document changes.
 
     * **`collectionName`** -- *string (optional)*
 
@@ -135,6 +148,10 @@ Arguments
       }
     }
     ```
+
+#### Documents published more than once
+
+The same document can be returned by several `find` functions, for example by the children of two different parents, and each may return different `fields` of it. The client receives the union of those fields. A field is removed from the client once no `find` returns it any more, and the document is removed once no `find` returns it at all.
 
 ## Examples
 
@@ -312,6 +329,28 @@ publishComposite('teamOfPost', function(postId) {
 });
 ```
 
+## Transforming documents
+
+A `transform` on the cursor that `find` returns is applied to its documents before they are published. This differs from a cursor returned by `Meteor.publish`, which ignores `transform`. Use it to add, remove or combine fields:
+
+```javascript
+publishComposite('postsWithReactions', {
+    find() {
+        return Posts.find({}, {
+            // Publishes `reactions` instead of `likes` and `shares`
+            transform({ likes, shares, ...post }) {
+                return { ...post, reactions: likes + shares };
+            }
+        });
+    }
+});
+```
+
+* The transformed document is also what the `find` functions of the children receive. To use a field for finding children without publishing it, see the [`internal` option](#example-4-internal-documents) instead.
+* The transform must keep the `_id` of the document.
+* On Meteor 3 the transform may be an async function.
+* A `transform` set on the collection applies as well. Pass `transform: null` to `find` to publish the documents as they are stored.
+
 ## Known issues
 
 **Avoid publishing very large sets of documents**
@@ -361,7 +400,7 @@ For more info on how to use `publishComposite`, check out these blog posts:
 * [Publishing Reactive Joins in Meteor][blog-reactive-joins]
 * [Publishing to an Alternative Client-side Collection in Meteor][blog-collection-name]
 
-Note that these articles use the old pre-import notation, `Meteor.publishComposite`, which is still available for backward compatibility.
+Note that these articles use the old pre-import notation, `Meteor.publishComposite`, which was removed in version 2. Import `publishComposite` from the package instead.
 
 
 [blog-reactive-joins]: http://braindump.io/meteor/2014/09/12/publishing-reactive-joins-in-meteor.html

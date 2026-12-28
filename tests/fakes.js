@@ -40,10 +40,11 @@ class FakeCollection {
 
   // `sync` makes observe() return its handle directly, as Meteor 2 does;
   // otherwise it returns a promise, as Meteor 3 does. `observeGate` holds that
-  // promise back.
-  find (matches = () => true, { sync = false, observeGate } = {}) {
+  // promise back. `project` picks what the cursor reports of a document, as a
+  // `fields` option does.
+  find (matches = () => true, { sync = false, observeGate, project = doc => doc } = {}) {
     const start = (callbacks) => {
-      const observer = { matches, callbacks }
+      const observer = { matches, callbacks, project }
       const handle = {
         stop: () => {
           this.observers.delete(observer)
@@ -54,7 +55,7 @@ class FakeCollection {
       this.registry.live.add(handle)
       this.registry.started += 1
       for (const doc of [...this.docs.values()]) {
-        if (matches(doc)) callbacks.added(this._copy(doc))
+        if (matches(doc)) callbacks.added(this._copy(project(doc)))
       }
       return handle
     }
@@ -94,16 +95,18 @@ class FakeCollection {
       if (!this.observers.has(observer)) continue
       const matched = !!oldDoc && observer.matches(oldDoc)
       const matches = !!newDoc && observer.matches(newDoc)
-      if (matched && matches) observer.callbacks.changed(this._copy(newDoc), this._copy(oldDoc))
-      else if (matches) observer.callbacks.added(this._copy(newDoc))
-      else if (matched) observer.callbacks.removed(this._copy(oldDoc))
+      const report = doc => this._copy(observer.project(doc))
+      if (matched && matches) observer.callbacks.changed(report(newDoc), report(oldDoc))
+      else if (matches) observer.callbacks.added(report(newDoc))
+      else if (matched) observer.callbacks.removed(report(oldDoc))
     }
   }
 }
 
 // Stands in for the `this` of a publish handler and keeps the documents a
 // client would hold. Meteor throws when a publication changes or removes a
-// document it never added; those are collected in `violations`.
+// document it never added; those are collected in `violations`, as is a
+// document that is added while the client already holds it.
 const createClient = () => {
   const collections = new Map()
   const messages = []
@@ -124,6 +127,9 @@ const createClient = () => {
     added (collectionName, id, fields) {
       if (state.stopped) return
       messages.push(['added', collectionName, id])
+      if (docsOf(collectionName).has(id)) {
+        violations.push(`added known ${collectionName}:${id}`)
+      }
       docsOf(collectionName).set(id, { ...fields })
     },
     changed (collectionName, id, fields) {
@@ -134,7 +140,11 @@ const createClient = () => {
         violations.push(`changed unknown ${collectionName}:${id}`)
         return
       }
-      Object.assign(doc, fields)
+      // A field changed to undefined is cleared, as a DDP client does
+      for (const [key, value] of Object.entries(fields)) {
+        if (value === undefined) delete doc[key]
+        else doc[key] = value
+      }
     },
     removed (collectionName, id) {
       if (state.stopped) return
@@ -197,6 +207,21 @@ const reachableFrom = (root, { skip = [] } = {}) => {
 
 // tests/server.js turns debug logging on for the whole run. A test that
 // handles thousands of events would print some hundred thousand lines.
+// Runs `check` again until it stops throwing. For tests that wait for a change
+// in a real database to be published: how long that takes depends on the
+// machine, so a fixed pause is either too short or needlessly long.
+const eventually = async (check, timeoutMs = 4000) => {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    try {
+      return check()
+    } catch (error) {
+      if (Date.now() > deadline) throw error
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+  }
+}
+
 const withoutLogging = fn => async function (...args) {
   /* eslint-disable no-console */
   const log = console.log
@@ -214,6 +239,7 @@ export {
   createClient,
   createGate,
   createObserverRegistry,
+  eventually,
   flush,
   reachableFrom,
   tick,

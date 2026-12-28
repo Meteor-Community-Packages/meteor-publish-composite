@@ -1,3 +1,11 @@
+## v2.0.0
+
+- **Breaking** This release requires Meteor 3.6 or later. Run `meteor types` in your app to use the bundled TypeScript declarations. The package no longer depends on `zodern:types`. [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/222) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+- **Breaking** `Meteor.publishComposite` and the server globals `publishComposite` and `enableDebugLogging` are removed. Import both from `meteor/reywood:publish-composite`. Proposed by [@storytellercz](https://github.com/sponsors/StorytellerCZ) in [#214](https://github.com/Meteor-Community-Packages/meteor-publish-composite/issues/214) and [#215](https://github.com/Meteor-Community-Packages/meteor-publish-composite/issues/215), implemented by [@harryadel](https://github.com/harryadel)
+- **Breaking** The fields a client holds of a document now follow the publications that publish it. A field is cleared once none of them returns it, and a publication that stops publishing a shared document takes its values with it. Proposed by [@storytellercz](https://github.com/sponsors/StorytellerCZ) in [#217](https://github.com/Meteor-Community-Packages/meteor-publish-composite/issues/217), implemented by [@harryadel](https://github.com/harryadel)
+- The arguments of a child `find()` and of a `children` function are built in one place, documented and tested. Proposed by [@storytellercz](https://github.com/sponsors/StorytellerCZ) in [#216](https://github.com/Meteor-Community-Packages/meteor-publish-composite/issues/216), implemented by [@harryadel](https://github.com/harryadel)
+- `transform` on published cursors is documented and tested ([#183](https://github.com/Meteor-Community-Packages/meteor-publish-composite/issues/183), [#28](https://github.com/Meteor-Community-Packages/meteor-publish-composite/issues/28)) [@harryadel](https://github.com/harryadel)
+
 ## v1.10.0
 
 * Add the `internal` option, which keeps the documents of a level off the client while still publishing their children [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/220) [@storytellercz](https://github.com/sponsors/StorytellerCZ)

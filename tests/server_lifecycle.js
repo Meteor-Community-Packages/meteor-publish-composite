@@ -551,7 +551,7 @@ describe('publishComposite — shared documents', function () {
     assert.deepStrictEqual(client.ids('owners'), [])
     // only the receipts observer is left
     assert.strictEqual(registry.live.size, 1)
-    assert.deepStrictEqual(Object.keys(subscription.refCounter.heap), [])
+    assert.strictEqual(subscription.documents.size, 0)
     assert.deepStrictEqual(client.violations, [])
   })
 
@@ -578,7 +578,7 @@ describe('publishComposite — shared documents', function () {
     receipts.remove('r1')
     await flush()
     assert.deepStrictEqual(client.ids('shops'), [])
-    assert.deepStrictEqual(Object.keys(subscription.refCounter.heap), [])
+    assert.strictEqual(subscription.documents.size, 0)
     assert.deepStrictEqual(client.violations, [])
   })
 })

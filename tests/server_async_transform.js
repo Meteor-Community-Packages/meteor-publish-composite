@@ -3,6 +3,7 @@ import assert from 'assert'
 import { Meteor } from 'meteor/meteor'
 
 import { Comments, Posts } from './common'
+import { eventually } from './fakes'
 import Publication from '../lib/publication'
 import Subscription from '../lib/subscription'
 
@@ -49,16 +50,14 @@ describe('publishComposite — async transform', function () {
 
     messages.length = 0
     await Posts.updateAsync({ _id: POST_ID }, { $set: { title: 'b' } })
-    await sleep(200)
-    assert.deepStrictEqual(messages, [['changed', 'posts', POST_ID, { title: 'b', upper: 'B' }]])
+    await eventually(() => assert.deepStrictEqual(messages, [['changed', 'posts', POST_ID, { title: 'b', upper: 'B' }]]))
 
     messages.length = 0
     await Posts.removeAsync({ _id: POST_ID })
-    await sleep(200)
-    assert.deepStrictEqual(messages, [
+    await eventually(() => assert.deepStrictEqual(messages, [
       ['removed', 'posts', POST_ID],
       ['removed', 'comments', 'asyncTransformComment']
-    ])
+    ]))
 
     publication.unpublish()
   })
