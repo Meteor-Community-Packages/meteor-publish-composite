@@ -51,11 +51,18 @@ Arguments
 
         A function that returns a MongoDB cursor (e.g., `return Meteor.users.find({ active: true });`)
 
+        At the top level it is called without arguments. In `children` it is called with the parent documents, starting with the nearest parent and working up to the top level: `find(parent, grandparent, ...)`. When one of those documents changes, it is called again with the same arguments, the changed document being the new version.
+
+        The arguments of `Meteor.subscribe` are not passed to `find`. To use them, pass a function as `options`, as in [Example 2](#example-2-a-publication-that-does-take-arguments).
+
     * **`children`** -- *array (optional)* or *function (supports async)*
 
         - An array containing any number of object literals with this same structure
-        - A function with top level documents as arguments. It helps dynamically build
-        the array based on conditions ( like documents fields values)
+        - A function that returns such an array, which helps to build it dynamically
+        based on conditions (like the values of document fields). It is called with
+        the same arguments as the `find` functions of the children it returns: the
+        document they belong to, followed by that document's parents, nearest first.
+        It is called again when that document changes.
 
     * **`collectionName`** -- *string (optional)*
 
