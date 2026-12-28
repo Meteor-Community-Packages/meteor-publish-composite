@@ -304,6 +304,8 @@ After the run, you can delete the temporary directory stored in `$test_app`.
 The mutation tests wait up to two seconds for the expected changes to reach Minimongo.
 If a change never arrives, the console shows the last failed assertion.
 
+One memory test asks the garbage collector whether removed documents were freed. It is skipped unless the server runs with `--expose-gc`; set `SERVER_NODE_OPTIONS=--expose-gc` to include it.
+
 ## Reporting issues/bugs
 
 If you are experiencing an issue with this package, please create a GitHub repo with the simplest possible Meteor app that demonstrates the problem. This will go a long way toward helping me to diagnose the problem.
