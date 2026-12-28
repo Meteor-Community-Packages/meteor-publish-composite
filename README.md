@@ -312,6 +312,28 @@ publishComposite('teamOfPost', function(postId) {
 });
 ```
 
+## Transforming documents
+
+A `transform` on the cursor that `find` returns is applied to its documents before they are published. This differs from a cursor returned by `Meteor.publish`, which ignores `transform`. Use it to add, remove or combine fields:
+
+```javascript
+publishComposite('postsWithReactions', {
+    find() {
+        return Posts.find({}, {
+            // Publishes `reactions` instead of `likes` and `shares`
+            transform({ likes, shares, ...post }) {
+                return { ...post, reactions: likes + shares };
+            }
+        });
+    }
+});
+```
+
+* The transformed document is also what the `find` functions of the children receive. To use a field for finding children without publishing it, see the [`internal` option](#example-4-internal-documents) instead.
+* The transform must keep the `_id` of the document.
+* On Meteor 3 the transform may be an async function.
+* A `transform` set on the collection applies as well. Pass `transform: null` to `find` to publish the documents as they are stored.
+
 ## Known issues
 
 **Avoid publishing very large sets of documents**
