@@ -27,7 +27,11 @@ $ meteor add reywood:publish-composite
 
 ## Usage
 
-This package exports a function on the server:
+This package exports a function on the server. Import it from the package; since version 2 it is no longer available as `Meteor.publishComposite` or as a global.
+
+```javascript
+import { publishComposite } from 'meteor/reywood:publish-composite';
+```
 
 #### publishComposite(name, options)
 
@@ -363,7 +367,7 @@ For more info on how to use `publishComposite`, check out these blog posts:
 * [Publishing Reactive Joins in Meteor][blog-reactive-joins]
 * [Publishing to an Alternative Client-side Collection in Meteor][blog-collection-name]
 
-Note that these articles use the old pre-import notation, `Meteor.publishComposite`, which is still available for backward compatibility.
+Note that these articles use the old pre-import notation, `Meteor.publishComposite`, which was removed in version 2. Import `publishComposite` from the package instead.
 
 
 [blog-reactive-joins]: http://braindump.io/meteor/2014/09/12/publishing-reactive-joins-in-meteor.html
