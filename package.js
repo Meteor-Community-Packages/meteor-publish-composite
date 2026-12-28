@@ -18,7 +18,6 @@ Package.onUse((api) => {
   api.use('zodern:types@1.0.13')
   api.mainModule('lib/publish_composite.js', 'server')
   api.addFiles([
-    'lib/doc_ref_counter.js',
     'lib/logging.js',
     'lib/publication.js',
     'lib/subscription.js'
@@ -55,6 +54,8 @@ Package.onTest((api) => {
   api.addFiles('tests/server_lifecycle.js', 'server')
   api.addFiles('tests/server_observers.js', 'server')
   api.addFiles('tests/server_retention.js', 'server')
+  api.addFiles('tests/server_shared_fields.js', 'server')
+  api.addFiles('tests/server_field_projection.js', 'server')
   api.addFiles('tests/server_internal.js', 'server')
   api.addFiles('tests/server_children_function.js', 'server')
   api.addFiles('tests/server_async_transform.js', 'server')

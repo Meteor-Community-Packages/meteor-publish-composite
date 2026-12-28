@@ -136,6 +136,10 @@ Arguments
     }
     ```
 
+#### Documents published more than once
+
+The same document can be returned by several `find` functions, for example by the children of two different parents, and each may return different `fields` of it. The client receives the union of those fields. A field is removed from the client once no `find` returns it any more, and the document is removed once no `find` returns it at all.
+
 ## Examples
 
 ### Example 1: A publication that takes **no** arguments.

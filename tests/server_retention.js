@@ -71,8 +71,8 @@ const publishReceipts = async ({ onDeliver } = {}) => {
       publications: publications.length,
       stoppedPublications: publications.filter(pub => pub.stopped).length,
       promises: [...objects].filter(object => object instanceof Promise).length,
-      refCounts: Object.keys(subscription.refCounter.heap).length,
-      docHashes: Object.keys(subscription.docHash).length
+      // documents the subscription still tracks the fields of
+      documents: subscription.documents.size
     }
   }
 
@@ -128,22 +128,20 @@ describe('publishComposite — memory follows the live publication tree', functi
     assert.ok(retained.promises <= LIVE_PUBLICATIONS, `${retained.promises} promises still referenced`)
   }))
 
-  it('forgets reference counts and hashes of documents that are no longer published', withoutLogging(async () => {
+  it('forgets the fields of documents that are no longer published', withoutLogging(async () => {
     const scenario = await publishReceipts()
     await replaceReceipts(scenario)
 
     assertSteadyState(scenario)
     const retained = scenario.retained()
-    assert.strictEqual(retained.refCounts, LIVE_DOCUMENTS, 'reference count entries')
-    assert.strictEqual(retained.docHashes, LIVE_DOCUMENTS, 'document hashes')
+    assert.strictEqual(retained.documents, LIVE_DOCUMENTS, 'tracked documents')
 
     scenario.publication.unpublish()
     await flush()
     const afterStop = scenario.retained()
     assert.strictEqual(scenario.registry.live.size, 0, 'live observers after stop')
     assert.strictEqual(scenario.client.count(), 0, 'published documents after stop')
-    assert.strictEqual(afterStop.refCounts, 0, 'reference count entries after stop')
-    assert.strictEqual(afterStop.docHashes, 0, 'document hashes after stop')
+    assert.strictEqual(afterStop.documents, 0, 'tracked documents after stop')
   }))
 
   it('releases grandchild publications when child documents are replaced', withoutLogging(async () => {
@@ -163,7 +161,7 @@ describe('publishComposite — memory follows the live publication tree', functi
     const removed = retained.files.filter(doc => !scenario.files.docs.has(doc._id))
     assert.strictEqual(removed.length, 0, 'removed documents still referenced')
     assert.ok(retained.promises <= LIVE_PUBLICATIONS, `${retained.promises} promises still referenced`)
-    assert.strictEqual(retained.refCounts, LIVE_DOCUMENTS, 'reference count entries')
+    assert.strictEqual(retained.documents, LIVE_DOCUMENTS, 'tracked documents')
   }))
 
   it('stays bounded when the same document is removed and re-added', withoutLogging(async () => {
@@ -185,7 +183,7 @@ describe('publishComposite — memory follows the live publication tree', functi
     const earlier = retained.receipts.filter(doc => doc._id === 'receipt0' && doc.round !== REPLACEMENTS)
     assert.strictEqual(earlier.length, 0, 'earlier versions of the document still referenced')
     assert.ok(retained.promises <= LIVE_PUBLICATIONS, `${retained.promises} promises still referenced`)
-    assert.strictEqual(retained.refCounts, LIVE_DOCUMENTS, 'reference count entries')
+    assert.strictEqual(retained.documents, LIVE_DOCUMENTS, 'tracked documents')
   }))
 
   it('stays bounded when a parent changes repeatedly', withoutLogging(async () => {
@@ -203,7 +201,7 @@ describe('publishComposite — memory follows the live publication tree', functi
     // the child publications keep the latest one.
     assert.ok(retained.receipts.length <= WINDOW * 2, `${retained.receipts.length} versions of the receipts still referenced`)
     assert.ok(retained.promises <= LIVE_PUBLICATIONS, `${retained.promises} promises still referenced`)
-    assert.strictEqual(retained.refCounts, LIVE_DOCUMENTS, 'reference count entries')
+    assert.strictEqual(retained.documents, LIVE_DOCUMENTS, 'tracked documents')
   }))
 
   // Supplementary evidence from the garbage collector itself. It only runs
