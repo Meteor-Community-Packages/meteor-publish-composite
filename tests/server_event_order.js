@@ -93,6 +93,80 @@ describe('publishComposite — events while a document is being added', function
     ])
   })
 
+  it('re-adds a document that was removed while it was being added', async () => {
+    const { callbacks, gate, messages, publication } = await publishWithGatedChild()
+
+    callbacks.added({ _id: 'm4', text: 'one' })
+    callbacks.removed({ _id: 'm4', text: 'one' })
+    callbacks.added({ _id: 'm4', text: 'two' })
+    gate.open()
+    await publication.awaitPromises()
+    await tick()
+
+    assert.deepStrictEqual(messages, [
+      ['added', 'messages', 'm4', { _id: 'm4', text: 'one' }],
+      ['removed', 'messages', 'm4'],
+      ['added', 'messages', 'm4', { _id: 'm4', text: 'two' }]
+    ])
+  })
+
+  it('keeps added, changed, removed and added in the order they were reported', async () => {
+    const { callbacks, gate, messages, publication } = await publishWithGatedChild()
+
+    callbacks.added({ _id: 'm5', text: 'one' })
+    callbacks.changed({ _id: 'm5', text: 'two' }, { _id: 'm5', text: 'one' })
+    callbacks.removed({ _id: 'm5', text: 'two' })
+    callbacks.added({ _id: 'm5', text: 'three' })
+    gate.open()
+    await publication.awaitPromises()
+    await tick()
+
+    assert.deepStrictEqual(messages, [
+      ['added', 'messages', 'm5', { _id: 'm5', text: 'one' }],
+      ['changed', 'messages', 'm5', { text: 'two' }],
+      ['removed', 'messages', 'm5'],
+      ['added', 'messages', 'm5', { _id: 'm5', text: 'three' }]
+    ])
+  })
+
+  it('sends a change that follows a removal and a re-add', async () => {
+    const { callbacks, gate, messages, publication } = await publishWithGatedChild()
+
+    callbacks.added({ _id: 'm6', text: 'one' })
+    callbacks.removed({ _id: 'm6', text: 'one' })
+    callbacks.added({ _id: 'm6', text: 'two' })
+    callbacks.changed({ _id: 'm6', text: 'three' }, { _id: 'm6', text: 'two' })
+    gate.open()
+    await publication.awaitPromises()
+    await tick()
+
+    assert.deepStrictEqual(messages, [
+      ['added', 'messages', 'm6', { _id: 'm6', text: 'one' }],
+      ['removed', 'messages', 'm6'],
+      ['added', 'messages', 'm6', { _id: 'm6', text: 'two' }],
+      ['changed', 'messages', 'm6', { text: 'three' }]
+    ])
+  })
+
+  it('does not hold back other documents while one is being added', async () => {
+    const { callbacks, gate, messages, publication } = await publishWithGatedChild()
+
+    callbacks.added({ _id: 'm7', text: 'blocked' })
+    await tick()
+    publication.childrenOptions = []
+    callbacks.added({ _id: 'm8', text: 'free' })
+    await tick()
+
+    assert.deepStrictEqual(messages, [
+      ['added', 'messages', 'm8', { _id: 'm8', text: 'free' }]
+    ])
+
+    gate.open()
+    await publication.awaitPromises()
+    await tick()
+    assert.deepStrictEqual(messages.map(([type, , id]) => [type, id]), [['added', 'm8'], ['added', 'm7']])
+  })
+
   it('still sends changes right away once the document is published', async () => {
     const { callbacks, gate, messages, publication } = await publishWithGatedChild()
 
