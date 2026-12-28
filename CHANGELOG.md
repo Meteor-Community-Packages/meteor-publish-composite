@@ -1,3 +1,10 @@
+## v1.10.0
+
+* Add the `internal` option, which keeps the documents of a level off the client while still publishing their children [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/220) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+* Run the `children` function again when the parent document changes, so the children can depend on its fields [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/210) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+* Support an async `transform` on published cursors [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/209) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+* Log errors from publishing a document after the subscription is ready, which were only visible with debug logging [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/218) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+
 ## v1.9.2
 
 * Release stopped child publications, settled promises and zero reference counts, so removed documents can be garbage collected [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/223) [@harryadel](https://github.com/harryadel)
