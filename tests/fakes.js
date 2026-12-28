@@ -207,6 +207,21 @@ const reachableFrom = (root, { skip = [] } = {}) => {
 
 // tests/server.js turns debug logging on for the whole run. A test that
 // handles thousands of events would print some hundred thousand lines.
+// Runs `check` again until it stops throwing. For tests that wait for a change
+// in a real database to be published: how long that takes depends on the
+// machine, so a fixed pause is either too short or needlessly long.
+const eventually = async (check, timeoutMs = 4000) => {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    try {
+      return check()
+    } catch (error) {
+      if (Date.now() > deadline) throw error
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+  }
+}
+
 const withoutLogging = fn => async function (...args) {
   /* eslint-disable no-console */
   const log = console.log
@@ -224,6 +239,7 @@ export {
   createClient,
   createGate,
   createObserverRegistry,
+  eventually,
   flush,
   reachableFrom,
   tick,

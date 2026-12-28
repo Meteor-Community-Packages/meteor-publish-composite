@@ -2,6 +2,7 @@
 import assert from 'assert'
 
 import { Authors, Comments, Posts } from './common'
+import { eventually } from './fakes'
 import Publication from '../lib/publication'
 import Subscription from '../lib/subscription'
 
@@ -46,17 +47,18 @@ describe('publishComposite — children function', function () {
     // Children that stay the same are not removed and added again
     messages.length = 0
     await Posts.updateAsync({ _id: POST_ID }, { $set: { title: 'x' } })
-    await sleep(200)
+    await eventually(() => assert.ok(messages.length > 0))
+    // The change is sent before the children are rebuilt; wait for that too
+    await publication.awaitPromises()
     assert.deepStrictEqual(messages, [['changed', 'posts', POST_ID]])
 
     messages.length = 0
     await Posts.updateAsync({ _id: POST_ID }, { $set: { type: 'comment' } })
-    await sleep(200)
-    assert.deepStrictEqual(messages.slice().sort(), [
+    await eventually(() => assert.deepStrictEqual(messages.slice().sort(), [
       ['added', 'comments', 'childrenFnComment'],
       ['changed', 'posts', POST_ID],
       ['removed', 'authors', 'childrenFnAuthor']
-    ])
+    ]))
 
     publication.unpublish()
   })

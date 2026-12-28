@@ -2,6 +2,7 @@
 import assert from 'assert'
 
 import { Comments, Posts } from './common'
+import { eventually } from './fakes'
 import Publication from '../lib/publication'
 import Subscription from '../lib/subscription'
 
@@ -50,21 +51,19 @@ describe('publishComposite — internal publications', function () {
     assert.deepStrictEqual(messages, [])
 
     await Posts.updateAsync({ _id: POST_ID }, { $set: { title: 'b' } })
-    await sleep(200)
     // Depending on which observer reports first, the projected child sends the
     // title alone or its whole document again; the secret never goes out
-    assert.ok(messages.length > 0)
+    await eventually(() => assert.ok(messages.length > 0))
     for (const [type, collectionName, id, fields] of messages) {
       assert.deepStrictEqual([type, collectionName, id, fields.title, 'secret' in fields], ['changed', 'posts', POST_ID, 'b', false])
     }
 
     messages.length = 0
     await Posts.removeAsync({ _id: POST_ID })
-    await sleep(200)
-    assert.deepStrictEqual(messages.slice().sort(), [
+    await eventually(() => assert.deepStrictEqual(messages.slice().sort(), [
       ['removed', 'comments', 'internalComment'],
       ['removed', 'posts', POST_ID]
-    ])
+    ]))
 
     publication.unpublish()
   })
