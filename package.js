@@ -18,7 +18,6 @@ Package.onUse((api) => {
   api.types('definitions.d.ts')
   api.mainModule('lib/publish_composite.js', 'server')
   api.addFiles([
-    'lib/doc_ref_counter.js',
     'lib/logging.js',
     'lib/publication.js',
     'lib/subscription.js'
@@ -52,6 +51,8 @@ Package.onTest((api) => {
   api.addFiles('tests/server_child_arguments.js', 'server')
   api.addFiles('tests/server_observers.js', 'server')
   api.addFiles('tests/server_retention.js', 'server')
+  api.addFiles('tests/server_shared_fields.js', 'server')
+  api.addFiles('tests/server_field_projection.js', 'server')
   api.addFiles('tests/server_internal.js', 'server')
   api.addFiles('tests/server_children_function.js', 'server')
   api.addFiles('tests/server_async_transform.js', 'server')
