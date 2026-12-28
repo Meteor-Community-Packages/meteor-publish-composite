@@ -1,3 +1,12 @@
+## v1.9.2
+
+* Release stopped child publications, settled promises and zero reference counts, so removed documents can be garbage collected [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/223) [@harryadel](https://github.com/harryadel)
+* Keep event order for a document that is removed and added again while its children are being published, so the document is no longer lost and no observer is left running [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/223) [@harryadel](https://github.com/harryadel)
+* Stop observers when a subscription fails or stops during setup [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/223) [@harryadel](https://github.com/harryadel)
+* Add Meteor 3.6 to `versionsFrom` and drop Meteor 1.8.3, which makes Meteor 2.8.1 the oldest supported version [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/211) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+* Run package tests in GitHub Actions [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/221) [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+* Update `meteortesting:mocha` to v3.4.0 and clean up repository tooling [@storytellercz](https://github.com/sponsors/StorytellerCZ)
+
 ## v1.9.1
 
 * Serialise republish cycles so child observers are never orphaned, stop grandchild observer leaks, coalesce republishes and surface errors [PR](https://github.com/Meteor-Community-Packages/meteor-publish-composite/pull/193) [@milanzigmond](https://github.com/milanzigmond)
