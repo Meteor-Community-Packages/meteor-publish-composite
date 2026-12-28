@@ -23,11 +23,6 @@ Package.onUse((api) => {
     'lib/publication.js',
     'lib/subscription.js'
   ], 'server')
-
-  api.export([
-    'enableDebugLogging',
-    'publishComposite'
-  ], 'server')
 })
 
 // meteor test-packages reywood:publish-composite --driver-package meteortesting:mocha
@@ -51,6 +46,7 @@ Package.onTest((api) => {
   api.addFiles('tests/client.js', 'client')
   api.addFiles('tests/fakes.js', 'server')
   api.addFiles('tests/server.js', 'server')
+  api.addFiles('tests/server_exports.js', 'server')
   api.addFiles('tests/server_event_order.js', 'server')
   api.addFiles('tests/server_lifecycle.js', 'server')
   api.addFiles('tests/server_observers.js', 'server')
