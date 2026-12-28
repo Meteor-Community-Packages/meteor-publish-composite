@@ -1,6 +1,6 @@
 {
   "name": "publish-composite",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "private": true,
   "repository": {
     "type": "git",
